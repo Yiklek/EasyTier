@@ -279,6 +279,68 @@ To run a public shared node:
 sudo easytier-core --network-name mysharednode --network-secret mysharednode
 ```
 
+#### DNS Configuration
+
+EasyTier supports configuring custom DNS servers for your TUN device through multiple methods.
+
+**Local Configuration via Command Line:**
+
+```bash
+# Set custom DNS servers for TUN device
+sudo easytier-core --tun-dns 8.8.8.8,1.1.1.1
+
+# Use custom DNS instead of Magic DNS
+sudo easytier-core --tun-dns 8.8.8.8 --use-custom-dns
+
+# Set custom DNS forward servers for Magic DNS
+sudo easytier-core --dns-forward 8.8.8.8,1.1.1.1
+
+# Combine all options
+sudo easytier-core \
+  --network-name mynetwork \
+  --network-secret mysecret \
+  --tun-dns 1.1.1.1,1.0.0.1 \
+  --use-custom-dns \
+  --dns-forward 8.8.8.8,8.8.4.4
+```
+
+**Environment Variables:**
+
+```bash
+export ET_TUN_DNS_SERVERS="1.1.1.1,1.0.0.1"
+export ET_USE_CUSTOM_DNS="true"
+export ET_DNS_FORWARD_SERVERS="8.8.8.8,8.8.4.4"
+
+sudo easytier-core
+```
+
+**DNS Modes:**
+
+1. **Magic DNS Mode (default)**:
+   - TUN device DNS set to Magic DNS fake_ip (e.g., 100.100.100.101)
+   - Magic DNS forwards queries to system DNS or custom forwarders
+   - Internal hostnames resolved via Magic DNS
+
+2. **Custom DNS Mode**:
+   - TUN device DNS set to user-specified servers
+   - All DNS queries go to specified servers
+   - Magic DNS still available on fake_ip if needed
+
+**Remote Configuration:**
+
+EasyTier CLI can remotely configure DNS on any instance in the network via ConfigRpc:
+
+```bash
+# Set TUN DNS servers on remote instance
+easytier-cli patch tun-dns add 8.8.8.8 1.1.1.1
+
+# Enable custom DNS mode on remote instance
+easytier-cli patch use-custom-dns true
+
+# Set DNS forward servers on remote instance
+easytier-cli patch dns-forward add 8.8.8.8 8.8.4.4
+```
+
 ## Related Projects
 
 - [ZeroTier](https://www.zerotier.com/): A global virtual network for connecting devices.

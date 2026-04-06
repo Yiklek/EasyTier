@@ -674,6 +674,33 @@ struct NetworkOptions {
         help = t!("core_clap.credential_file").to_string()
     )]
     credential_file: Option<PathBuf>,
+
+    #[arg(
+        long,
+        env = "ET_TUN_DNS_SERVERS",
+        value_delimiter = ',',
+        help = t!("core_clap.tun_dns_servers").to_string(),
+        num_args = 0..
+    )]
+    tun_dns_servers: Vec<String>,
+
+    #[arg(
+        long,
+        env = "ET_USE_CUSTOM_DNS",
+        help = t!("core_clap.use_custom_dns").to_string(),
+        num_args = 0..=1,
+        default_missing_value = "true"
+    )]
+    use_custom_dns: Option<bool>,
+
+    #[arg(
+        long,
+        env = "ET_DNS_FORWARD_SERVERS",
+        value_delimiter = ',',
+        help = t!("core_clap.dns_forward_servers").to_string(),
+        num_args = 0..
+    )]
+    dns_forward_servers: Vec<String>,
 }
 
 #[derive(Parser, Debug)]
@@ -1083,6 +1110,14 @@ impl NetworkOptions {
         // Configure tld_dns_zone: use provided value if set
         if let Some(tld_dns_zone) = &self.tld_dns_zone {
             f.tld_dns_zone = tld_dns_zone.clone();
+        }
+        // Configure custom DNS servers
+        if !self.tun_dns_servers.is_empty() {
+            f.tun_dns_servers = self.tun_dns_servers.clone();
+        }
+        f.use_custom_dns = self.use_custom_dns.unwrap_or(f.use_custom_dns);
+        if !self.dns_forward_servers.is_empty() {
+            f.dns_forward_servers = self.dns_forward_servers.clone();
         }
         cfg.set_flags(f);
 

@@ -74,6 +74,15 @@ message FlagsInConfig {
   bool lazy_p2p = 37;
   bool need_p2p = 38;
   uint64 instance_recv_bps_limit = 39;
+
+  // Custom DNS servers for TUN device
+  repeated string tun_dns_servers = 40;
+
+  // Whether to use custom DNS servers instead of Magic DNS fake_ip
+  bool use_custom_dns = 41;
+
+  // Custom DNS forwarders for Magic DNS server
+  repeated string dns_forward_servers = 42;
 }
 
 message RpcDescriptor {

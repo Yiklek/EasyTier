@@ -16,6 +16,10 @@ pub struct RunConfig {
     #[builder(default = Vec::new())]
     #[serde(default)]
     excluded_forward_nameservers: Vec<IpAddr>,
+
+    #[builder(default = Vec::new())]
+    #[serde(default)]
+    custom_forward_dns_servers: Vec<String>,
 }
 
 impl RunConfig {
@@ -29,6 +33,10 @@ impl RunConfig {
 
     pub fn excluded_forward_nameservers(&self) -> &Vec<IpAddr> {
         &self.excluded_forward_nameservers
+    }
+
+    pub fn custom_forward_dns_servers(&self) -> &Vec<String> {
+        &self.custom_forward_dns_servers
     }
 }
 

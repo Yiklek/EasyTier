@@ -37,6 +37,22 @@ message GetDnsRecordResponse {
     map<string, DnsRecordList> records = 1;
 }
 
+message SetTunDnsRequest {
+    repeated string dns_servers = 1;
+}
+
+message SetTunDnsResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+message GetTunDnsRequest {}
+
+message GetTunDnsResponse {
+    repeated string dns_servers = 1;
+    string mode = 2;
+}
+
 message HandshakeRequest {}
 
 message HandshakeResponse {}
@@ -46,4 +62,6 @@ service MagicDnsServerRpc {
     rpc Heartbeat(common.Void) returns (common.Void) {}
     rpc UpdateDnsRecord(UpdateDnsRecordRequest) returns (common.Void) {}
     rpc GetDnsRecord(common.Void) returns (GetDnsRecordResponse) {}
+    rpc SetTunDns(SetTunDnsRequest) returns (SetTunDnsResponse) {}
+    rpc GetTunDns(GetTunDnsRequest) returns (GetTunDnsResponse) {}
 }

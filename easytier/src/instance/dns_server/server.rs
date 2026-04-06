@@ -89,22 +89,37 @@ impl Server {
         }
 
         // use forwarder authority for the root zone
-        let system_conf =
-            read_system_conf().unwrap_or((get_default_resolver_config(), ResolverOpts::default()));
-        let forward_config = ForwardConfig {
-            name_servers: system_conf
-                .0
-                .name_servers()
-                .iter()
-                .filter(|&x| {
-                    !config
-                        .excluded_forward_nameservers()
-                        .contains(&x.socket_addr.ip())
-                })
-                .cloned()
-                .collect::<Vec<_>>()
-                .into(),
-            options: Some(system_conf.1),
+        let forward_config = if !config.custom_forward_dns_servers().is_empty() {
+            // Build from custom DNS forward servers
+            let mut name_servers = Vec::new();
+            for dns_str in config.custom_forward_dns_servers() {
+                let addr: SocketAddr = dns_str.parse()
+                    .with_context(|| format!("Invalid DNS forward server: {}", dns_str))?;
+                name_servers.push(hickory_resolver::config::NameServerConfig::new(addr, hickory_resolver::config::Protocol::Udp));
+            }
+            ForwardConfig {
+                name_servers: name_servers.into(),
+                options: Some(ResolverOpts::default()),
+            }
+        } else {
+            // Use system configuration as before
+            let system_conf =
+                read_system_conf().unwrap_or((get_default_resolver_config(), ResolverOpts::default()));
+            ForwardConfig {
+                name_servers: system_conf
+                    .0
+                    .name_servers()
+                    .iter()
+                    .filter(|&x| {
+                        !config
+                            .excluded_forward_nameservers()
+                            .contains(&x.socket_addr.ip())
+                    })
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .into(),
+                options: Some(system_conf.1),
+            }
         };
         let auth = ForwardAuthority::builder_with_config(
             forward_config,

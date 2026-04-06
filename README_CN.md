@@ -277,7 +277,67 @@ easytier-cli vpn-portal
 sudo easytier-core --network-name mysharednode --network-secret mysharednode
 ```
 
-网络设置成功后，您可以轻松配置它以在系统启动时自动启动。请参阅 [一键注册服务指南](https://easytier.cn/en/guide/network/oneclick-install-as-service.html) 了解如何将 EasyTier 注册为系统服务。
+#### DNS 配置
+
+EasyTier 支持通过多种方式为您的 TUN 设备配置自定义 DNS 服务器。
+
+**通过命令行本地配置：**
+
+```bash
+# 为 TUN 设备设置自定义 DNS 服务器
+sudo easytier-core --tun-dns 8.8.8.8,1.1.1.1
+
+# 使用自定义 DNS 而不是 Magic DNS
+sudo easytier-core --tun-dns 8.8.8.8 --use-custom-dns
+
+# 为 Magic DNS 设置自定义 DNS 转发服务器
+sudo easytier-core --dns-forward 8.8.8.8,1.1.1.1
+
+# 组合所有选项
+sudo easytier-core \
+  --network-name mynetwork \
+  --network-secret mysecret \
+  --tun-dns 1.1.1.1,1.0.0.1 \
+  --use-custom-dns \
+  --dns-forward 8.8.8.8,8.8.4.4
+```
+
+**环境变量：**
+
+```bash
+export ET_TUN_DNS_SERVERS="1.1.1.1,1.0.0.1"
+export ET_USE_CUSTOM_DNS="true"
+export ET_DNS_FORWARD_SERVERS="8.8.8.8,8.8.4.4"
+
+sudo easytier-core
+```
+
+**DNS 模式：**
+
+1. **Magic DNS 模式（默认）**：
+   - TUN 设备 DNS 设置为 Magic DNS fake_ip（例如：100.100.100.101）
+   - Magic DNS 将查询转收到系统 DNS 或自定义转发服务器
+   - 内部主机名通过 Magic DNS 解析
+
+2. **自定义 DNS 模式**：
+   - TUN 设备 DNS 设置为用户指定的服务器
+   - 所有 DNS 查询都发送到指定服务器
+   - Magic DNS 仍可在 fake_ip 上使用（如果需要）
+
+**远程配置：**
+
+EasyTier CLI 可以通过 ConfigRpc 在网络中的任何实例上远程配置 DNS：
+
+```bash
+# 在远程实例上设置 TUN DNS 服务器
+easytier-cli patch tun-dns add 8.8.8.8 1.1.1.1
+
+# 在远程实例上启用自定义 DNS 模式
+easytier-cli patch use-custom-dns true
+
+# 在远程实例上设置 DNS
+easytier-cli patch dns-forward add 8.8.8.8 8.8.4.4
+```
 
 ## 相关项目
 

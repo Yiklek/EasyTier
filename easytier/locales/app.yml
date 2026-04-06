@@ -212,6 +212,15 @@ core_clap:
     en: "specify the top-level domain zone for magic DNS. if not provided, defaults to the value from dns_server module (et.net.). only used when accept_dns is true."
     zh-CN: "指定魔法DNS的顶级域名区域。如果未提供，默认使用dns_server模块中的值（et.net.）。仅在accept_dns为true时使用。"
   private_mode:
+  tun_dns_servers:
+    en: "set custom DNS servers for TUN device. e.g., --tun-dns 8.8.8.8,1.1.1.1"
+    zh-CN: "设置TUN设备的自定义DNS服务器。例如：--tun-dns 8.8.8.8,1.1.1.1"
+  use_custom_dns:
+    en: "if true, use custom DNS servers instead of Magic DNS fake_ip. only effective when tun_dns_servers is configured."
+    zh-CN: "如果为true，则使用自定义DNS服务器而不是Magic DNS的fake_ip。仅在配置了tun_dns_servers时生效。"
+  dns_forward_servers:
+    en: "set custom DNS forward servers for Magic DNS. these servers will be used for forwarding DNS queries instead of system DNS."
+    zh-CN: "设置Magic DNS的自定义转发服务器。这些服务器将用于转发DNS查询，而不是系统DNS。"
     en: "if true, foreign networks are only allowed when this node can verify they use the same network secret, or when a foreign credential node is already trusted via admin-issued credential propagation; different or missing secrets are otherwise rejected."
     zh-CN: "如果为true，则仅允许两类 foreign network 接入：本节点能验证其使用相同 network secret 的节点，或已通过 foreign network 管理节点传播而被信任的 credential 节点；否则 secret 不同或缺失时会被拒绝。"
   foreign_relay_bps_limit:

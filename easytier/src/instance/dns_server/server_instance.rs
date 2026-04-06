@@ -163,6 +163,36 @@ impl MagicDnsServerInstanceData {
         }
         Ok(())
     }
+    fn do_system_config_with_flags(
+        &self,
+        zone: &str,
+        use_custom_dns: bool,
+        custom_dns_servers: &[String],
+    ) -> Result<(), anyhow::Error> {
+        if let Some(c) = &self.system_config {
+            let nameservers = if use_custom_dns && !custom_dns_servers.is_empty() {
+                // Use user-specified custom DNS servers
+                tracing::info!("Using custom DNS servers: {:?}", custom_dns_servers);
+                custom_dns_servers.to_vec()
+            } else {
+                // Default: use Magic DNS fake_ip
+                tracing::info!("Using Magic DNS fake_ip: {}", self.fake_ip);
+                vec![self.fake_ip.to_string()]
+            };
+
+            tracing::info!(
+                "Setting system DNS: {:?}, search domain: {}, match domain: {}",
+                nameservers, zone, zone
+            );
+
+            c.set_dns(&OSConfig {
+                nameservers,
+                search_domains: vec![zone.to_string()],
+                match_domains: vec![zone.to_string()],
+            })?;
+        }
+        Ok(())
+    }
 }
 
 #[async_trait::async_trait]
@@ -242,6 +272,76 @@ impl MagicDnsServerRpc for MagicDnsServerInstanceData {
             ret.insert(zone.clone(), dns_records);
         }
         Ok(GetDnsRecordResponse { records: ret })
+    }
+
+    async fn set_tun_dns(
+        &self,
+        _ctrl: Self::Controller,
+        input: SetTunDnsRequest,
+    ) -> crate::proto::rpc_types::error::Result<SetTunDnsResponse> {
+        if input.dns_servers.is_empty() {
+            return Ok(SetTunDnsResponse {
+                success: false,
+                message: "DNS servers list is empty".to_string(),
+            });
+        }
+
+        // Validate DNS addresses
+        for dns in &input.dns_servers {
+            if dns.parse::<std::net::SocketAddr>().is_err() {
+                return Ok(SetTunDnsResponse {
+                    success: false,
+                    message: format!("Invalid DNS address: {}", dns),
+                });
+            }
+        }
+
+        // Apply DNS configuration
+        if let Some(c) = &self.system_config {
+            let flags = self.peer_mgr.get_global_ctx().config.get_flags();
+            let zone = flags.tld_dns_zone.clone();
+
+            if let Err(e) = c.set_dns(&OSConfig {
+                nameservers: input.dns_servers.clone(),
+                search_domains: vec![zone.clone()],
+                match_domains: vec![zone],
+            }) {
+                return Ok(SetTunDnsResponse {
+                    success: false,
+                    message: format!("Failed to set DNS: {}", e),
+                });
+            }
+        }
+
+        Ok(SetTunDnsResponse {
+            success: true,
+            message: "DNS configuration updated".to_string(),
+        })
+    }
+
+    async fn get_tun_dns(
+        &self,
+        _ctrl: Self::Controller,
+        _input: GetTunDnsRequest,
+    ) -> crate::proto::rpc_types::error::Result<GetTunDnsResponse> {
+        let flags = self.peer_mgr.get_global_ctx().config.get_flags();
+
+        let mode = if flags.use_custom_dns {
+            "custom".to_string()
+        } else {
+            "magic".to_string()
+        };
+
+        let dns_servers = if flags.use_custom_dns {
+            flags.tun_dns_servers.clone()
+        } else {
+            vec![self.fake_ip.to_string()]
+        };
+
+        Ok(GetTunDnsResponse {
+            dns_servers,
+            mode,
+        })
     }
 }
 
@@ -491,19 +591,26 @@ pub struct MagicDnsServerInstance {
 }
 
 fn get_system_config(
-    _tun_name: Option<&str>,
+    tun_name: Option<&str>,
 ) -> Result<Option<Box<dyn SystemConfig>>, anyhow::Error> {
     #[cfg(target_os = "windows")]
     {
         use super::system_config::windows::WindowsDNSManager;
-        let tun_name = _tun_name.ok_or_else(|| anyhow::anyhow!("No tun name"))?;
-        return Ok(Some(Box::new(WindowsDNSManager::new(tun_name)?)));
+        let tun_name = tun_name.ok_or_else(|| anyhow::anyhow!("No tun name"))?;
+        return Ok(Some(Box::new(WindowsDNSManager::new(tun_name)?));
     }
 
     #[cfg(all(target_os = "macos", not(feature = "macos-ne")))]
     {
         use super::system_config::darwin::DarwinConfigurator;
         return Ok(Some(Box::new(DarwinConfigurator::new())));
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        use super::system_config::linux::new_os_configurator;
+        let tun_name = tun_name.ok_or_else(|| anyhow::anyhow!("No tun name"))?;
+        return Ok(Some(new_os_configurator(tun_name.to_string())?));
     }
 
     #[allow(unreachable_code)]
@@ -562,9 +669,7 @@ impl MagicDnsServerInstance {
             .await;
         // Use configured tld_dns_zone or fall back to DEFAULT_ET_DNS_ZONE if empty
         let flags = peer_mgr.get_global_ctx().config.get_flags();
-        let tld_dns_zone_clone = flags.tld_dns_zone.clone();
-
-        data.update_dns_records(std::iter::empty(), &tld_dns_zone_clone)
+let use_custom_dns = flags.use_custom_dns;\n        data.update_dns_records(std::iter::empty(), &tld_dns_zone_clone)
             .await
             .context("Failed to initialize DNS zone")?;
 
